@@ -7,7 +7,7 @@
     nixpkgs-xr.url = "github:nix-community/nixpkgs-xr";
     # Source for the NVENC/CUDA WiVRn build in ./wivrn-local.nix.
     wivrn-src = {
-      url = "github:WiVRn/WiVRn/3e73d98ae22cfdc2cdd6a3a0db7e41a958bba936";
+      url = "github:WiVRn/WiVRn/abe0722ecc76f5fef40d01268396eadc503c4ee6";
       flake = false;
     };
   };
