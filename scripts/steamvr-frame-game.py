@@ -102,17 +102,28 @@ if video_token:
     env["STEAMVIDEOTOKEN"] = video_token
 else:
     print("Warning: Steam has not supplied a video token; H.264 playback may fail. Run steam steam://unlockh264/ and retry.", file=sys.stderr)
+# Use whichever compatibility tool Steam is set to use for this game
+# (Properties > Compatibility), so a renamed Proton build doesn't break this.
+config = (steam / "config/config.vdf").read_text(errors="replace")
+mapping = re.search(r'"CompatToolMapping"\s*\{(.*?)\n\t*\}\s*\n\t*"', config, re.S)
+tool_name = None
+if mapping:
+    entry_match = re.search(r'"%s"\s*\{[^}]*?"name"\s*"([^"]*)"' % appid, mapping.group(1))
+    if entry_match and entry_match.group(1):
+        tool_name = entry_match.group(1)
+if tool_name is None:
+    tool_name = "Proton-RTSP"  # nixpkgs-xr's proton-rtsp-bin, from steam.nix
 tools = steam_env.get("STEAM_EXTRA_COMPAT_TOOLS_PATHS", "").split(":")
 proton = None
 for tool in tools:
     if not tool:
         continue
     manifest = Path(tool) / "compatibilitytool.vdf"
-    if manifest.is_file() and re.search(r'"GE-Proton-rtsp"\s*(?://[^\n]*)?\s*\{', manifest.read_text()):
+    if manifest.is_file() and re.search(r'"%s"\s*(?://[^\n]*)?\s*\{' % re.escape(tool_name), manifest.read_text()):
         proton = Path(tool) / "proton"
         break
 if proton is None:
-    sys.exit("Cannot find the configured GE-Proton-rtsp tool in the running Steam environment.")
+    sys.exit(f"Cannot find {title}'s compatibility tool {tool_name!r} in the running Steam environment; restart Steam after a rebuild.")
 entry = steam / "steamapps/common/SteamLinuxRuntime_4/_v2-entry-point"
 for path in (proton, entry, game / executable, xr_manifest):
     if not path.is_file():
